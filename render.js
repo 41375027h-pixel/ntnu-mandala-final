@@ -413,7 +413,7 @@
       frame.data.set(background);depth.fill(0);
       const k=h*.5*lens;
       const project=([x,y,z,wx,wy,wz])=>[w*.5+x*k/z,h*.5-y*k/z,1/z,wx/z,wy/z,wz/z];
-      const scene=MuseumExhibits.visible(eye)&&exhibitFaces.length?faces.concat(exhibitFaces):faces;
+      const scene=MuseumExhibits.visible&&exhibitFaces.length?faces.concat(exhibitFaces):faces;
       for(const opaque of [true,false]) for(const f of scene){
         if(Boolean(f.glass)===opaque || (f.exhibit&&!exhibits))continue;
         if(!f.doubleSide&&dot(f.normal,diff(eye,f.vertices[0]))<0)continue;
