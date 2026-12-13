@@ -9675,27 +9675,43 @@
 
     const task = (async () => {
       try {
-        const meshChunks = await Promise.all(
-          (entry.meshFiles || []).map(f => fetchBin(f, 11))
-        );
-        const texChunks = [];
-        const imageCache=new Map();
-        for (const tp of (entry.texParts || [])) {
-          const url=textureURL(tp.texFile,quality);
-          if(!imageCache.has(url))imageCache.set(url,loadImage(url));
-          const [bins, img] = await Promise.all([
-            Promise.all((tp.binFiles || []).map(f => fetchBin(f, 8))),
-            imageCache.get(url),
-          ]);
-          texChunks.push({
-            bins,
-            img,
-            color: tp.color || [1, 1, 1],
-            texFile: url, sourceTexFile: tp.texFile,
-          });
+        // STEP6-R2: bounded parallel download across the whole exhibit.
+        // Reassemble in original order; vertex/UV/transform logic below is unchanged.
+        const meshFiles=entry.meshFiles||[], parts=entry.texParts||[];
+        const binCache=new Map(), imageCache=new Map(), jobs=[];
+        function queueBin(url,stride){
+          const key=stride+":"+url;
+          if(!binCache.has(key)){
+            const slot={};binCache.set(key,slot);
+            jobs.push(async()=>{slot.value=await fetchBin(url,stride);});
+          }
         }
+        for(const f of meshFiles)queueBin(f,11);
+        for(const tp of parts){
+          const url=textureURL(tp.texFile,quality);
+          if(!imageCache.has(url)){
+            const slot={url};imageCache.set(url,slot);
+            jobs.push(async()=>{try{slot.img=await loadImage(url);}
+              catch(err){if(url===tp.texFile)throw err;slot.url=tp.texFile;slot.img=await loadImage(tp.texFile);}});
+          }
+          for(const f of tp.binFiles||[])queueBin(f,8);
+        }
+        let cursor=0, firstError=null;
+        await Promise.all(Array.from({length:Math.min(6,jobs.length)},async()=>{
+          while(cursor<jobs.length&&!firstError){
+            const job=jobs[cursor++];
+            try{await job();}catch(err){firstError=err;}
+          }
+        }));
+        if(firstError)throw firstError;
+        const meshChunks=meshFiles.map(f=>binCache.get("11:"+f).value);
+        const texChunks=parts.map(tp=>{
+          const slot=imageCache.get(textureURL(tp.texFile,quality));
+          return {bins:(tp.binFiles||[]).map(f=>binCache.get("8:"+f).value),
+                  img:slot.img,color:tp.color||[1,1,1],texFile:slot.url,sourceTexFile:tp.texFile};
+        });
         if(entry.id==="02") {
-          const ref=await loadSingleExhibit(entries.find(e=>e.id==="01"));
+          const ref=await loadSingleExhibit(entries.find(e=>e.id==="01"),quality);
           if(!ref || !ref.infoBounds) throw new Error("R3: 01 reference unavailable");
           const target=ref.infoBounds.max[2]-ref.infoBounds.min[2];
           const chunks=[...meshChunks.map(c=>[c.vertices,11]),...texChunks.flatMap(t=>t.bins.map(c=>[c.vertices,8]))];
@@ -9780,29 +9796,35 @@
     return task;
   }
 
-  // STEP6: one scheduler; newest position wins. Geometry is never modified here.
-  let wanted = new Map(), activeZones = new Set(), pump = null;
-  const attempted = new Set();
-  let lastPublished=[];
-  function distance(e,p){
-    if(!p)return 0;
+  // STEP6-R2: three fixed preload phases; only current floor is submitted to renderer.
+  // First paint all works using existing lightweight textures. Upgrade close works after
+  // all three galleries have had their first pass. Never unload geometry during startup.
+  const hall=(e)=>e.level===1?0:e.zone.startsWith("知識與傳承")?1:2;
+  const halls=["智慧與宇宙展廳","知識與傳承展廳","慈悲與生命展廳"];
+  const initialOrder=entries.slice().sort((a,b)=>hall(a)-hall(b)||Number(a.isSculpture)-Number(b.isSculpture)||a.id.localeCompare(b.id));
+  const initialTried=new Set(), qualityTried=new Map();
+  let renderFloor=1, cameraPos=null, pump=null, lastPublished=[], runningPhase=-1;
+  const distance=(e,p)=>{
+    if(!p)return Infinity;
     const b=e.infoBounds;
     if(b)return Math.hypot(Math.max(b.min[0]-p.x,0,p.x-b.max[0]),Math.max(b.min[1]-p.y,0,p.y-b.max[1]));
     return Math.hypot(e.x-p.x,e.y-p.y);
-  }
+  };
+  const floorVisible=e=>e.level===renderFloor||(renderFloor===2&&e.cross2F);
+  const canLow=e=>(e.texParts||[]).some(t=>lowTextures[t.texFile]);
   function publish(){
-    for(const id of loadedMap.keys())if(!wanted.has(id))loadedMap.delete(id);
-    const items=Array.from(loadedMap.values());
+    const items=Array.from(loadedMap.values()).filter(floorVisible);
     if(items.length!==lastPublished.length||items.some((it,i)=>it!==lastPublished[i])){
       lastPublished=items;
-      if(typeof onProgressHook==='function')onProgressHook(items);
+      if(typeof onProgressHook==="function")onProgressHook(items);
     }
     return items;
   }
+  // Use a small task break so rendering and interaction can run between exhibits.
+  const breathe=()=>new Promise(resolve=>setTimeout(resolve,0));
   async function changeQuality(record,quality){
     if(record.quality===quality)return record;
-    const cache=new Map();
-    const texChunks=[];
+    const cache=new Map(), texChunks=[];
     for(const tc of record.texChunks){
       const source=tc.sourceTexFile||tc.texFile;
       const url=textureURL(source,quality);
@@ -9813,67 +9835,79 @@
     }
     return {...record,quality,texChunks};
   }
+  function desiredQuality(e,r){
+    if(!canLow(e))return "full";
+    if(!floorVisible(e))return "low";
+    return distance(e,cameraPos)<=(r.quality==="full"?8:6)?"full":"low";
+  }
+  function upgradeCandidate(){
+    return Array.from(loadedMap.values()).map(r=>({r,quality:desiredQuality(r,r),d:distance(r,cameraPos)}))
+      .filter(t=>t.r.quality!==t.quality&&qualityTried.get(t.r.id)!==t.quality)
+      .sort((a,b)=>Number(b.quality==="low")-Number(a.quality==="low")||a.d-b.d)[0];
+  }
   async function runQueue(){
     while(true){
-      const pending=Array.from(wanted.values()).filter(t=>{
-        const r=loadedMap.get(t.entry.id);
-        return (!r||r.quality!==t.quality)&&!attempted.has(t.entry.id+':'+t.quality);
-      });
-      if(!pending.length)break;
-      // Load nearby works before distant works. 01 is the height reference for 02.
-      pending.sort((a,b)=>a.priority-b.priority);
-      const {entry,quality}=pending[0], key=entry.id+':'+quality;
-      attempted.add(key);
-      try{
-        let record=loadedMap.get(entry.id);
-        if(!record)record=await loadSingleExhibit(entry,quality);
-        else record=await changeQuality(record,quality);
-        if(record&&wanted.has(entry.id)){loadedMap.set(entry.id,record);failedMap.delete(entry.id);}
-      }catch(err){
-        failedMap.set(entry.id,String(err));
-        console.warn('[STEP6] quality/load failed; keep previous record',entry.id,err);
+      const entry=initialOrder.find(e=>!initialTried.has(e.id));
+      if(entry){
+        const phase=hall(entry);
+        if(runningPhase!==phase){
+          runningPhase=phase;
+          console.info("[STEP6-R2] 開始載入 "+halls[phase]);
+        }
+        initialTried.add(entry.id);
+        await loadSingleExhibit(entry,canLow(entry)?"low":"full");
+        publish();
+        await breathe();
+        continue;
       }
-      publish();
+      if(runningPhase!==3){runningPhase=3;console.info("[STEP6-R2] 三展廳首輪載入完成");}
+      const next=upgradeCandidate();
+      if(!next)break;
+      const {r,quality}=next;qualityTried.set(r.id,quality);
+      try{
+        const record=await changeQuality(r,quality);
+        // If the viewer moved away while a high-res image was downloading,
+        // keep the already published preview and don't upload unused textures.
+        if(desiredQuality(r,r)===quality){
+          loadedMap.set(r.id,record);failedMap.delete(r.id);
+        }else qualityTried.delete(r.id);
+      }catch(err){
+        failedMap.set(r.id,String(err));
+        console.warn("[STEP6-R2] 高清切換失敗，保留已顯示作品",r.id,err);
+      }
+      publish();await breathe();
     }
-    return Array.from(loadedMap.values());
+    return publish();
   }
   function loadStage(floor=1,playerPos=null,cb=null){
-    if(typeof cb==='function')onProgressHook=cb;
-    const fl=Number(floor)===2?2:1;
-    const eligible=entries.filter(e=>e.level===fl||(fl===2&&e.cross2F));
-    const zoneDistances=new Map();
-    for(const e of eligible){
-      const key=e.level+':'+e.zone;
-      zoneDistances.set(key,Math.min(zoneDistances.get(key)??Infinity,distance(e,playerPos)));
+    if(typeof cb==="function")onProgressHook=cb;
+    renderFloor=Number(floor)===2?2:1;
+    cameraPos=playerPos?{x:playerPos.x,y:playerPos.y}:null;
+    for(const r of loadedMap.values()){
+      if(qualityTried.has(r.id)&&qualityTried.get(r.id)!==desiredQuality(r,r))qualityTried.delete(r.id);
     }
-    const nextZones=new Set();
-    for(const [key,d] of zoneDistances){
-      // Conservative prefetch, with hysteresis. No architectural changes.
-      if(!playerPos||d<=(activeZones.has(key)?19:15))nextZones.add(key);
-    }
-    activeZones=nextZones;
-    const next=new Map();
-    for(const entry of eligible){
-      if(!activeZones.has(entry.level+':'+entry.zone))continue;
-      const d=distance(entry,playerPos),prev=wanted.get(entry.id)?.quality;
-      const quality=!(entry.texParts||[]).some(t=>lowTextures[t.texFile])||d<=(prev==='full'?8:6)?'full':'low';
-      next.set(entry.id,{entry,quality,priority:d+(quality==='low'?1:0)});
-    }
-    // 02 requires 01's exact original transformed height, even if 02 is closer.
-    if(next.has('02')&&next.has('01')&&!loadedMap.has('01')){
-      next.get('01').priority=Math.min(next.get('01').priority,next.get('02').priority-.1);
-    }
-    for(const [id,t] of next){
-      if(!wanted.has(id)||wanted.get(id).quality!==t.quality)attempted.delete(id+':'+t.quality);
-    }
-    for(const id of wanted.keys())if(!next.has(id)){attempted.delete(id+':full');attempted.delete(id+':low');}
-    wanted=next;
     publish();
-    if(!pump){pump=runQueue().finally(()=>{pump=null;});}
+    if(!pump){
+      pump=runQueue().finally(()=>{
+        pump=null;
+        // Recheck after clearing the pump to avoid losing a final movement event.
+        if(initialOrder.some(e=>!initialTried.has(e.id))||upgradeCandidate())loadStage(renderFloor,cameraPos,onProgressHook);
+      });
+    }
     return pump;
   }
-
   async function load(cb){return loadStage(1,null,cb);}
+  function schedulerStatus(){
+    return {
+      phase:runningPhase,
+      halls:halls.map((name,i)=>({name,total:entries.filter(e=>hall(e)===i).length,
+        loaded:entries.filter(e=>hall(e)===i&&loadedMap.has(e.id)).length,
+        failed:entries.filter(e=>hall(e)===i&&failedMap.has(e.id)&&!loadedMap.has(e.id)).map(e=>e.id)})),
+      loaded:loadedMap.size, active:lastPublished.map(r=>({id:r.id,quality:r.quality})),
+      inFlight:Array.from(inFlightMap.keys()),failed:Object.fromEntries(failedMap),
+      renderFloor
+    };
+  }
 
   function gpuPass(gl, shader, canvas, lens) {
     const fStr = Number(lens).toFixed(4);
@@ -10065,6 +10099,6 @@
     loadStage,
     gpuPass,
     softwareFaces,
-    getStatus: () => ({ loaded: loadedMap.size, active: Array.from(loadedMap.values(),r=>({id:r.id,quality:r.quality})), wanted:Array.from(wanted.keys()), zones:Array.from(activeZones), inFlight:Array.from(inFlightMap.keys()), failed: Object.fromEntries(failedMap) }),
+    getStatus: schedulerStatus,
   };
 })();
