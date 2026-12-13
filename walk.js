@@ -51,16 +51,13 @@ const pins=MuseumExhibits.entries.filter(e=>e.level!==1).map(entry=>{
 let lastStageKey="";
 function loadExhibits(floorHint){
   const fl = floorHint || (player ? currentFloor() : 1);
-  const key = fl + ":" + (player ? Math.round(player.x/4)+","+Math.round(player.y/4) : "init");
+  const key = fl + ":" + (player ? Math.round(player.x)+","+Math.round(player.y) : "init");
   if (key === lastStageKey) return;
   lastStageKey = key;
   MuseumExhibits.loadStage(fl, player, meshes => {
     renderer.setExhibits(meshes);
     dirty = true;
-  }).then(meshes => {
-    renderer.setExhibits(meshes);
-    dirty = true;
-  });
+  }).catch(err=>console.warn("[STEP6] load scheduler",err));
 }
 for (const [index,s] of spots.entries()) {
   const opt=document.createElement("option");

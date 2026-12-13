@@ -9567,6 +9567,8 @@
   }
 ];
   let visible = true;
+  const lowTextures = {"exhibit-01-tex0.png":"step6-low/719611716132f055ce55f394.png","exhibit-01-tex1.png":"step6-low/bc4c5cbdb0d7930c08726cba.png","exhibit-01-tex2.png":"step6-low/2848244d6f48d6b3e97ca8a5.png","exhibit-01-tex3.png":"step6-low/96720830b97668b0e9760d91.png","exhibit-02-tex0.png":"step6-low/26955579ab74e51ea7061e88.png","exhibit-02-tex1.png":"step6-low/7651f0a0ea1ebfc8ba499672.png","exhibit-02-tex10.png":"step6-low/8ccad801da91bdbe3f5ff76d.png","exhibit-02-tex2.png":"step6-low/6c0e999b546fc306baf1a01b.png","exhibit-02-tex3.png":"step6-low/427c1fb99670b1c588b0f48c.png","exhibit-02-tex4.png":"step6-low/2c84cc8bbe5d43482d813ad1.png","exhibit-02-tex5.png":"step6-low/3a764600d4de74dc7c2b7234.png","exhibit-02-tex6.png":"step6-low/dfd0ab637f012eba2f46c1fa.png","exhibit-02-tex7.png":"step6-low/1b9fea28fa1edadfc998d2cf.png","exhibit-02-tex8.png":"step6-low/42d508308437eafdafeac7dc.png","exhibit-02-tex9.png":"step6-low/af5ff3b4741d3f7c46d05dd9.png","exhibit-03-tex0.png":"step6-low/372356984a2e7940b6539e1d.png","exhibit-03-tex1.png":"step6-low/b6364a05ca97e3cad419f48f.png","exhibit-03-tex2.png":"step6-low/65a62b8734af3e241b59e0ee.png","exhibit-03-tex3.png":"step6-low/1718ef19e24fb46d98de5911.png","exhibit-03-tex4.png":"step6-low/2256cbbfad2144170e993948.png","exhibit-03-tex5.png":"step6-low/f65c149cc760078c3969fac7.png","exhibit-03-tex6.png":"step6-low/a3493c374574773d08468a74.png","exhibit-05-tex0.png":"step6-low/048564530ba228e00d3a4702.png","exhibit-07-tex0.png":"step6-low/d68a3dac11175281d5b169a0.png","exhibit-08-tex0.png":"step6-low/3c79ba2d04baccb26d5ee7a4.png","exhibit-08-tex1.png":"step6-low/ca99065f454d2b3422b4e4a4.png","exhibit-09-01-tex0.png":"step6-low/eafe679d3cb78f084578506f.png","exhibit-09-02-tex0.png":"step6-low/6c1dbce8077ce06860fdf783.png","exhibit-09-03-tex0.png":"step6-low/8b4ca07e74efeaa0ea9205ce.png","exhibit-09-04-tex0.png":"step6-low/f3d7e8493cf0d2550bc43b43.png","exhibit-09-05-tex0.png":"step6-low/a0d6763e8aa35ca55b0a7a85.png","exhibit-09-06-tex0.png":"step6-low/26349e303a9732840253e380.png","exhibit-09-07-tex0.png":"step6-low/0ebfd0432c5e2393d56f927c.png","exhibit-09-08-tex0.png":"step6-low/7da19b37d496db7f2d041774.png","exhibit-09-09-tex0.png":"step6-low/47285149b6f2cfe715714ad8.png","exhibit-09-10-tex0.png":"step6-low/360a6803f9c99894ebe61a57.png","exhibit-09-11-tex0.png":"step6-low/c83d935b49bb258953757336.png","exhibit-09-12-tex0.png":"step6-low/055ccd81cb6e382fb5adee28.png","exhibit-12-tex0.png":"step6-low/e7ee37a309dd11771bf9a7d8.png","exhibit-12-tex1.png":"step6-low/ec4f386d99aaae1c48ff4d57.png","exhibit-12-tex10.png":"step6-low/ab504792df9e7079180b8d92.png","exhibit-12-tex11.png":"step6-low/096425a9cd7d3cf3d62fe74d.png","exhibit-12-tex12.png":"step6-low/0de16d1880b0060448bad176.png","exhibit-12-tex14.png":"step6-low/02bc562c82d7d0778a0f543d.png","exhibit-12-tex2.png":"step6-low/5b2fa32ff2f5bd9e3a76e8fe.png","exhibit-13-tex0.png":"step6-low/efbe8e0a68056c4d48cb3128.png","exhibit-13-tex18.png":"step6-low/63cd1a779fc546f22e0ab05d.png","exhibit-13-tex19.png":"step6-low/608fcaf9ab43526bfcc14d3d.png","exhibit-13-tex20.png":"step6-low/4c052398e01f5299f66c97a2.png","exhibit-13-tex215.png":"step6-low/dac6ea1e83c63328e0658be0.png","exhibit-13-tex27.png":"step6-low/1b485e190991bd93fbf1eae6.png","exhibit-13-tex284.png":"step6-low/baa0258d42f623aa0c49c7ec.png","exhibit-13-tex285.png":"step6-low/52c1dda7d26edaf97a7d6783.png","exhibit-13-tex32.png":"step6-low/6956c391db7deb05a8cff6cd.png","exhibit-13-tex4.png":"step6-low/43cef79002f15a8431278530.png","exhibit-13-tex5.png":"step6-low/9c83a71822c3f733fcdf7fdb.png","exhibit-13-tex66.png":"step6-low/2420b6e6d75e046befe550ce.png","exhibit-13-tex9.png":"step6-low/d0b18c637eb17b293d00b303.png","exhibit-14-tex0.png":"step6-low/6b155311376040e9b3300a4d.png","exhibit-14-tex140.png":"step6-low/097ae50e28148796c4d2d4ed.png","exhibit-14-tex157.png":"step6-low/3adef5870c96ed493911d776.png","exhibit-14-tex162.png":"step6-low/371957e0c01735f92152ce81.png","exhibit-14-tex163.png":"step6-low/5d6ceb1790637e099c1c3a9d.png","exhibit-14-tex256.png":"step6-low/cb93d1f1eeee7a80ff3c786b.png","exhibit-14-tex266.png":"step6-low/8cd79401b415366fc37d9404.png","exhibit-14-tex5.png":"step6-low/1e0d4f6c8f0a7ffb3e9822aa.png","exhibit-14-tex6.png":"step6-low/c7e4243e31248f1348018791.png","exhibit-14-tex69.png":"step6-low/8fed7978e9c575509862b387.png","exhibit-14-tex70.png":"step6-low/844ebb1e6017e182786c6a87.png","exhibit-15-tex11.png":"step6-low/07c55086f6a573ea2478b0c6.png","exhibit-15-tex18.png":"step6-low/6ea0a6c48a1be5718dba0e67.png","exhibit-15-tex2.png":"step6-low/2d42ac19b9497b0ff57d2fab.png","exhibit-15-tex21.png":"step6-low/6da84fcfb899ca96a05bb3bb.png","exhibit-15-tex25.png":"step6-low/b1792041e12f564e93c1ac20.png","exhibit-15-tex3.png":"step6-low/996bda02fc887b02619547e8.png","exhibit-15-tex4.png":"step6-low/c3e882654fd963a7017149d9.png","exhibit-15-tex44.png":"step6-low/832414f042c914666d960858.png","exhibit-15-tex5.png":"step6-low/b05f9d9fc901bb74135d202d.png"};
+  const textureURL=(url,quality)=>quality==='low'?(lowTextures[url]||url):url;
 
   // STEP4 local layout preview. Original binary and image files are read-only.
   // Width is based on the bounding box of the complete model (including mounting).
@@ -9667,7 +9669,7 @@
     return parseBin(await res.arrayBuffer(), stride);
   }
 
-  async function loadSingleExhibit(entry) {
+  async function loadSingleExhibit(entry, quality = "full") {
     if (loadedMap.has(entry.id)) return loadedMap.get(entry.id);
     if (inFlightMap.has(entry.id)) return inFlightMap.get(entry.id);
 
@@ -9677,16 +9679,19 @@
           (entry.meshFiles || []).map(f => fetchBin(f, 11))
         );
         const texChunks = [];
+        const imageCache=new Map();
         for (const tp of (entry.texParts || [])) {
+          const url=textureURL(tp.texFile,quality);
+          if(!imageCache.has(url))imageCache.set(url,loadImage(url));
           const [bins, img] = await Promise.all([
             Promise.all((tp.binFiles || []).map(f => fetchBin(f, 8))),
-            loadImage(tp.texFile),
+            imageCache.get(url),
           ]);
           texChunks.push({
             bins,
             img,
             color: tp.color || [1, 1, 1],
-            texFile: tp.texFile,
+            texFile: url, sourceTexFile: tp.texFile,
           });
         }
         if(entry.id==="02") {
@@ -9758,12 +9763,9 @@
             console.info("[STEP5B-R2] 02 width verified",entry.widthVerification);
           }
         }
-        const record = { ...entry, meshChunks, texChunks };
+        const record = { ...entry, meshChunks, texChunks, quality };
         loadedMap.set(entry.id, record);
         failedMap.delete(entry.id);
-        if (typeof onProgressHook === "function") {
-          onProgressHook(Array.from(loadedMap.values()));
-        }
         return record;
       } catch (err) {
         console.warn("[Exhibit Load Warning] 展品 " + entry.id + " 載入失敗（不影響其他展品）:", err);
@@ -9778,29 +9780,100 @@
     return task;
   }
 
-  async function loadStage(floor = 1, playerPos = null, cb = null) {
-    if (typeof cb === "function") onProgressHook = cb;
-    const targetFloor = Number(floor) === 2 ? 2 : 1;
-    const candidates = entries.filter(e =>
-      e.level === targetFloor || (targetFloor === 2 && e.cross2F)
-    );
-    if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.y)) {
-      candidates.sort((a, b) =>
-        Math.hypot(a.x - playerPos.x, a.y - playerPos.y) -
-        Math.hypot(b.x - playerPos.x, b.y - playerPos.y)
-      );
+  // STEP6: one scheduler; newest position wins. Geometry is never modified here.
+  let wanted = new Map(), activeZones = new Set(), pump = null;
+  const attempted = new Set();
+  let lastPublished=[];
+  function distance(e,p){
+    if(!p)return 0;
+    const b=e.infoBounds;
+    if(b)return Math.hypot(Math.max(b.min[0]-p.x,0,p.x-b.max[0]),Math.max(b.min[1]-p.y,0,p.y-b.max[1]));
+    return Math.hypot(e.x-p.x,e.y-p.y);
+  }
+  function publish(){
+    for(const id of loadedMap.keys())if(!wanted.has(id))loadedMap.delete(id);
+    const items=Array.from(loadedMap.values());
+    if(items.length!==lastPublished.length||items.some((it,i)=>it!==lastPublished[i])){
+      lastPublished=items;
+      if(typeof onProgressHook==='function')onProgressHook(items);
     }
-    const CONCURRENCY = 3;
-    for (let i = 0; i < candidates.length; i += CONCURRENCY) {
-      const batch = candidates.slice(i, i + CONCURRENCY);
-      await Promise.allSettled(batch.map(e => loadSingleExhibit(e)));
+    return items;
+  }
+  async function changeQuality(record,quality){
+    if(record.quality===quality)return record;
+    const cache=new Map();
+    const texChunks=[];
+    for(const tc of record.texChunks){
+      const source=tc.sourceTexFile||tc.texFile;
+      const url=textureURL(source,quality);
+      if(url===tc.texFile){texChunks.push(tc);continue;}
+      if(!cache.has(url))cache.set(url,loadImage(url));
+      const img=await cache.get(url);
+      texChunks.push({...tc,img,texFile:url,sourceTexFile:source});
+    }
+    return {...record,quality,texChunks};
+  }
+  async function runQueue(){
+    while(true){
+      const pending=Array.from(wanted.values()).filter(t=>{
+        const r=loadedMap.get(t.entry.id);
+        return (!r||r.quality!==t.quality)&&!attempted.has(t.entry.id+':'+t.quality);
+      });
+      if(!pending.length)break;
+      // Load nearby works before distant works. 01 is the height reference for 02.
+      pending.sort((a,b)=>a.priority-b.priority);
+      const {entry,quality}=pending[0], key=entry.id+':'+quality;
+      attempted.add(key);
+      try{
+        let record=loadedMap.get(entry.id);
+        if(!record)record=await loadSingleExhibit(entry,quality);
+        else record=await changeQuality(record,quality);
+        if(record&&wanted.has(entry.id)){loadedMap.set(entry.id,record);failedMap.delete(entry.id);}
+      }catch(err){
+        failedMap.set(entry.id,String(err));
+        console.warn('[STEP6] quality/load failed; keep previous record',entry.id,err);
+      }
+      publish();
     }
     return Array.from(loadedMap.values());
   }
-
-  async function load(cb) {
-    return loadStage(1, null, cb);
+  function loadStage(floor=1,playerPos=null,cb=null){
+    if(typeof cb==='function')onProgressHook=cb;
+    const fl=Number(floor)===2?2:1;
+    const eligible=entries.filter(e=>e.level===fl||(fl===2&&e.cross2F));
+    const zoneDistances=new Map();
+    for(const e of eligible){
+      const key=e.level+':'+e.zone;
+      zoneDistances.set(key,Math.min(zoneDistances.get(key)??Infinity,distance(e,playerPos)));
+    }
+    const nextZones=new Set();
+    for(const [key,d] of zoneDistances){
+      // Conservative prefetch, with hysteresis. No architectural changes.
+      if(!playerPos||d<=(activeZones.has(key)?19:15))nextZones.add(key);
+    }
+    activeZones=nextZones;
+    const next=new Map();
+    for(const entry of eligible){
+      if(!activeZones.has(entry.level+':'+entry.zone))continue;
+      const d=distance(entry,playerPos),prev=wanted.get(entry.id)?.quality;
+      const quality=!(entry.texParts||[]).some(t=>lowTextures[t.texFile])||d<=(prev==='full'?8:6)?'full':'low';
+      next.set(entry.id,{entry,quality,priority:d+(quality==='low'?1:0)});
+    }
+    // 02 requires 01's exact original transformed height, even if 02 is closer.
+    if(next.has('02')&&next.has('01')&&!loadedMap.has('01')){
+      next.get('01').priority=Math.min(next.get('01').priority,next.get('02').priority-.1);
+    }
+    for(const [id,t] of next){
+      if(!wanted.has(id)||wanted.get(id).quality!==t.quality)attempted.delete(id+':'+t.quality);
+    }
+    for(const id of wanted.keys())if(!next.has(id)){attempted.delete(id+':full');attempted.delete(id+':low');}
+    wanted=next;
+    publish();
+    if(!pump){pump=runQueue().finally(()=>{pump=null;});}
+    return pump;
   }
+
+  async function load(cb){return loadStage(1,null,cb);}
 
   function gpuPass(gl, shader, canvas, lens) {
     const fStr = Number(lens).toFixed(4);
@@ -9856,20 +9929,29 @@
         mList.push({ vb, ib, cnt: ch.indices.length });
       }
       const tList = [];
+      const sharedTextures=new Map();
       for (const tc of (item.texChunks || [])) {
-        if (tc.img.width > maxTexSize || tc.img.height > maxTexSize) {
-          console.warn("[GPU Texture Limit] " + tc.texFile + " 超過 MAX_TEXTURE_SIZE=" + maxTexSize);
-          continue;
+        let tx=sharedTextures.get(tc.texFile);
+        if(!tx){
+          let image=tc.img;
+          if(image.width>maxTexSize||image.height>maxTexSize){
+            const scale=maxTexSize/Math.max(image.width,image.height);
+            const scratch=document.createElement('canvas');
+            scratch.width=Math.max(1,Math.floor(image.width*scale));
+            scratch.height=Math.max(1,Math.floor(image.height*scale));
+            scratch.getContext('2d').drawImage(image,0,0,scratch.width,scratch.height);
+            image=scratch;
+          }
+          tx=gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D,tx);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+          sharedTextures.set(tc.texFile,tx);
         }
-        const tx = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tx);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc.img);
-
         const binBufs = [];
         for (const b of (tc.bins || [])) {
           const qv = gl.createBuffer();
@@ -9882,15 +9964,24 @@
         }
         tList.push({ tx, binBufs, color: tc.color || [1, 1, 1] });
       }
-      const built = { mList, tList };
+      const built = { item, mList, tList };
       gpuCache.set(item.id, built);
       return built;
     }
 
-    let activeItems = [];
-    function set(meshes) {
-      activeItems = meshes || [];
-      for (const it of activeItems) ensureGpuRecord(it);
+    function releaseGpuRecord(rec){
+      for(const b of rec.mList){gl.deleteBuffer(b.vb);gl.deleteBuffer(b.ib);}
+      for(const t of rec.tList)for(const b of t.binBufs){gl.deleteBuffer(b.qv);gl.deleteBuffer(b.qi);}
+      for(const tx of new Set(rec.tList.map(t=>t.tx)))gl.deleteTexture(tx);
+    }
+    let activeItems=[];
+    function set(meshes){
+      activeItems=meshes||[];
+      const next=new Map(activeItems.map(it=>[it.id,it]));
+      for(const [id,rec] of gpuCache){
+        if(next.get(id)!==rec.item){releaseGpuRecord(rec);gpuCache.delete(id);}
+      }
+      // Upload lazily in draw; do not upload all loaded items on every callback.
     }
 
     function draw(eye, basis) {
@@ -9974,6 +10065,6 @@
     loadStage,
     gpuPass,
     softwareFaces,
-    getStatus: () => ({ loaded: loadedMap.size, failed: Object.fromEntries(failedMap) }),
+    getStatus: () => ({ loaded: loadedMap.size, active: Array.from(loadedMap.values(),r=>({id:r.id,quality:r.quality})), wanted:Array.from(wanted.keys()), zones:Array.from(activeZones), inFlight:Array.from(inFlightMap.keys()), failed: Object.fromEntries(failedMap) }),
   };
 })();
