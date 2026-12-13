@@ -408,13 +408,121 @@
         }
       }
     }
-    let exhibitFaces=[];
+    // Compatibility path for browsers which cannot create a WebGL context.
+    // Keep the original textured BIN geometry and source PNGs; rasterize UVs
+    // against the same depth buffer as the architecture.
+    let exhibitFaces=[], activeItems=[];
+    const pixelCache=new Map();
+    let pixelBytes=0;
+    const maxPixelBytes=96*1024*1024;
+    function pixelsFor(tc){
+      const key=tc.texFile || tc.img;
+      let cached=pixelCache.get(key);
+      if(cached){
+        pixelCache.delete(key);pixelCache.set(key,cached);
+        return cached;
+      }
+      const img=tc.img;
+      if(!img || !img.width || !img.height)return null;
+      // Bound CPU memory without changing the source texture or GPU path.
+      const scale=Math.min(1,2048/Math.max(img.width,img.height));
+      const scratch=document.createElement("canvas");
+      scratch.width=Math.max(1,Math.round(img.width*scale));
+      scratch.height=Math.max(1,Math.round(img.height*scale));
+      const texCtx=scratch.getContext("2d",{willReadFrequently:true});
+      texCtx.drawImage(img,0,0,scratch.width,scratch.height);
+      cached=texCtx.getImageData(0,0,scratch.width,scratch.height);
+      const n=cached.data.byteLength;
+      while(pixelCache.size && pixelBytes+n>maxPixelBytes){
+        const oldest=pixelCache.keys().next().value;
+        pixelBytes-=pixelCache.get(oldest).data.byteLength;pixelCache.delete(oldest);
+      }
+      pixelCache.set(key,cached);pixelBytes+=n;
+      return cached;
+    }
+    function rasterTextured(a,b,c,image,tint){
+      const det=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      if(!Number.isFinite(det)||Math.abs(det)<.005)return;
+      const l=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),
+        r=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0]))),
+        t=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),
+        d=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+      if(l>r||t>d)return;
+      const bu=(c[1]-a[1])/det,bv=(a[0]-c[0])/det,cu=(a[1]-b[1])/det,cv=(b[0]-a[0])/det;
+      const dz=b[2]-a[2],ez=c[2]-a[2],du=b[3]-a[3],eu=c[3]-a[3],
+        dv=b[4]-a[4],ev=c[4]-a[4],dl=b[5]-a[5],el=c[5]-a[5];
+      const dst=frame.data,src=image.data,tw=image.width,th=image.height;
+      for(let y=t;y<=d;y++){
+        let u=(l+.5-a[0])*bu+(y+.5-a[1])*bv,v=(l+.5-a[0])*cu+(y+.5-a[1])*cv;
+        for(let x=l,i=y*w+l;x<=r;x++,i++,u+=bu,v+=cu){
+          if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+          const z=a[2]+dz*u+ez*v;
+          if(z<=depth[i])continue;
+          const tx=Math.max(0,Math.min(tw-1,Math.floor((a[3]+du*u+eu*v)/z*tw)));
+          const ty=Math.max(0,Math.min(th-1,Math.floor((a[4]+dv*u+ev*v)/z*th)));
+          const si=(ty*tw+tx)*4;
+          if(src[si+3]<13)continue;
+          const light=(a[5]+dl*u+el*v)/z,j=i*4;
+          dst[j]=src[si]*tint[0]*light;dst[j+1]=src[si+1]*tint[1]*light;
+          dst[j+2]=src[si+2]*tint[2]*light;depth[i]=z;
+        }
+      }
+    }
+    function outsideBounds(item,eye,axes,k){
+      const b=item.infoBounds;
+      if(!b)return false;
+      let a=[true,true,true,true,true,true];
+      for(let xi=0;xi<2;xi++)for(let yi=0;yi<2;yi++)for(let zi=0;zi<2;zi++){
+        const p=[b[xi?"max":"min"][0]-eye[0],b[yi?"max":"min"][1]-eye[1],b[zi?"max":"min"][2]-eye[2]];
+        const x=dot(p,axes.right)*k,y=dot(p,axes.up)*k,z=dot(p,axes.forward);
+        const o=[z<near,z>far,x<-w*.5*z,x>w*.5*z,y<-h*.5*z,y>h*.5*z];
+        for(let i=0;i<a.length;i++)a[i]=a[i]&&o[i];
+      }
+      return a.some(Boolean);
+    }
+    function drawTextured(eye,axes,k){
+      if(!MuseumExhibits.visible)return;
+      const projectTex=([x,y,z,u,v,l])=>[w*.5+x*k/z,h*.5-y*k/z,1/z,u/z,v/z,l/z];
+      for(const item of activeItems){
+        if(outsideBounds(item,eye,axes,k))continue;
+        for(const tc of item.texChunks||[]){
+          const img=pixelsFor(tc);
+          if(!img)continue;
+          const tint=tc.color||[1,1,1];
+          for(const ch of tc.bins||[]){
+            const vertices=ch.vertices,indices=ch.indices;
+            // Transform each indexed vertex only once per frame.
+            const view=new Array(vertices.length/8),proj=new Array(view.length);
+            for(let j=0,i=0;i<vertices.length;i+=8,j++){
+              const d=[vertices[i]-eye[0],vertices[i+1]-eye[1],vertices[i+2]-eye[2]];
+              const nl=Math.hypot(vertices[i+3],vertices[i+4],vertices[i+5])||1;
+              const light=.86+.18*Math.max(0,(.18*vertices[i+3]-.88*vertices[i+4]+.44*vertices[i+5])/(nl*Math.hypot(.18,.88,.44)));
+              const v=[dot(d,axes.right),dot(d,axes.up),dot(d,axes.forward),vertices[i+6],vertices[i+7],light];
+              view[j]=v;if(v[2]>=near)proj[j]=projectTex(v);
+            }
+            for(let i=0;i<indices.length;i+=3){
+              const j0=indices[i],j1=indices[i+1],j2=indices[i+2];
+              const a=view[j0],b=view[j1],c=view[j2];
+              if(!a||!b||!c||(a[2]<near&&b[2]<near&&c[2]<near)||(a[2]>far&&b[2]>far&&c[2]>far))continue;
+              if(proj[j0]&&proj[j1]&&proj[j2]){
+                rasterTextured(proj[j0],proj[j1],proj[j2],img,tint);
+              }else{
+                const clipped=trimNear([a,b,c]).map(projectTex);
+                for(let j=1;j+1<clipped.length;j++)rasterTextured(clipped[0],clipped[j],clipped[j+1],img,tint);
+              }
+            }
+          }
+        }
+      }
+    }
     function draw(eye,axes,exhibits){
       frame.data.set(background);depth.fill(0);
       const k=h*.5*lens;
       const project=([x,y,z,wx,wy,wz])=>[w*.5+x*k/z,h*.5-y*k/z,1/z,wx/z,wy/z,wz/z];
       const scene=MuseumExhibits.visible&&exhibitFaces.length?faces.concat(exhibitFaces):faces;
-      for(const opaque of [true,false]) for(const f of scene){
+      for(const opaque of [true,false]){
+        if(!opaque)drawTextured(eye,axes,k);
+        for(const f of scene){
         if(Boolean(f.glass)===opaque || (f.exhibit&&!exhibits))continue;
         if(!f.doubleSide&&dot(f.normal,diff(eye,f.vertices[0]))<0)continue;
         const view=f.vertices.map(v=>{
@@ -428,9 +536,10 @@
         const color=f.color.map((v,i)=>v*255*warmth[i]);
         for(let i=1;i+1<clipped.length;i++)raster(clipped[0],clipped[i],clipped[i+1],color,opaque?1:.20,f.surface,Math.abs(f.normal[0])>.65);
       }
+      }
       ctx.putImageData(frame,0,0);
     }
-    return {resize,draw,setExhibits(meshes){exhibitFaces=MuseumExhibits.softwareFaces(meshes);}};
+    return {resize,draw,setExhibits(meshes){activeItems=meshes||[];exhibitFaces=MuseumExhibits.softwareFaces(meshes);}};
   }
   function create(canvas,data){
     const faces=triangles(data);

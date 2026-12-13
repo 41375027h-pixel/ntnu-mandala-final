@@ -206,7 +206,7 @@ function updateHUD(){
   const nearby=ranked[0];
   el("level").textContent=onStair?"1F ↕ 2F":floor+"F";
   const nearDisplayTable=floor===2&&Math.abs(player.x)<3.4&&player.y>-9.2&&player.y<-4.0;
-  el("location").textContent=onStair?"大廳樓梯":nearDisplayTable?"知識與傳承":nearby.dist<6?nearby.title:"館內通道";
+  el("location").textContent=onStair?"大廳樓梯":nearDisplayTable?"知識與傳承展廳":nearby.dist<6?nearby.title:"館內通道";
   const tag=el("tag");
   tag.hidden=true;
   for(const s of ranked) {
